@@ -1,0 +1,57 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -96,6 +96,54 @@
+     find_package(Protobuf REQUIRED)
+ endif()
+ 
++# In CONFIG mode the upstream package only ships protobuf-generate.cmake (which
++# provides protobuf_generate()); pull it in so protobuf_generate() exists there too.
++if(NOT COMMAND protobuf_generate AND DEFINED Protobuf_DIR)
++    include("${Protobuf_DIR}/protobuf-generate.cmake")
++endif()
++
++# Both CMake's FindProtobuf module and protobuf's CONFIG package define
++# protobuf_generate_cpp(), but neither forwards the PROTOC_OUT_DIR option to
++# protobuf_generate(). Redefine it here so that the generated sources are
++# written into the build tree (PROTOBUF_GEN_DIR, see below) instead of
++# CMAKE_CURRENT_BINARY_DIR, which is what the include paths expect.
++function(protobuf_generate_cpp SRCS HDRS)
++    cmake_parse_arguments(_pgc "" "EXPORT_MACRO;PROTOC_OUT_DIR" "" ${ARGN})
++
++    if(NOT _pgc_UNPARSED_ARGUMENTS)
++        message(SEND_ERROR "Error: PROTOBUF_GENERATE_CPP() called without any proto files")
++        return()
++    endif()
++
++    set(_pgc_args LANGUAGE cpp OUT_VAR _pgc_outvar)
++    if(_pgc_EXPORT_MACRO)
++        list(APPEND _pgc_args EXPORT_MACRO ${_pgc_EXPORT_MACRO})
++    endif()
++    if(_pgc_PROTOC_OUT_DIR)
++        list(APPEND _pgc_args PROTOC_OUT_DIR ${_pgc_PROTOC_OUT_DIR})
++    endif()
++    if(PROTOBUF_GENERATE_CPP_APPEND_PATH)
++        list(APPEND _pgc_args APPEND_PATH)
++    endif()
++    if(DEFINED Protobuf_IMPORT_DIRS)
++        list(APPEND _pgc_args IMPORT_DIRS ${Protobuf_IMPORT_DIRS})
++    endif()
++
++    protobuf_generate(${_pgc_args} PROTOS ${_pgc_UNPARSED_ARGUMENTS})
++
++    set(${SRCS})
++    set(${HDRS})
++    foreach(_pgc_file ${_pgc_outvar})
++        if(_pgc_file MATCHES "\\.cc$")
++            list(APPEND ${SRCS} ${_pgc_file})
++        else()
++            list(APPEND ${HDRS} ${_pgc_file})
++        endif()
++    endforeach()
++    set(${SRCS} ${${SRCS}} PARENT_SCOPE)
++    set(${HDRS} ${${HDRS}} PARENT_SCOPE)
++endfunction()
++
+ if(ANDROID)
+     # Find abseil and utf8_range (required for protobuf >= 5.27)
+     find_package(absl CONFIG REQUIRED)
