@@ -1,0 +1,52 @@
+--- a/tests/CMakeLists.txt
++++ b/tests/CMakeLists.txt
+@@ -9,12 +9,12 @@
+ # OE_UPDATE_GOLDEN — опция + цель oe_update_golden; сами эталоны появятся
+ # вместе с CAM в Ф1.
+ 
+-include(FetchContent)
++option(OE_BUNDLED_CATCH2 "Use the bundled Catch2 source tree (third_party/catch2) instead of FetchContent" OFF)
+ 
+-# Catch2 v3 через FetchContent (docs/19: BSL-1.0). Зеркало SourceCraft
+-# (#68: github недоступен части CI/локальных сборок), пин по SHA коммита
+-# (контент-адресный; = тег v3.8.1). Самопроверка и документация Catch2
+-# не собираются.
++# Catch2 v3 (BSL-1.0). Gentoo: prefer the bundled snapshot (SRC_URI distfile
++# poured into third_party/catch2 by src_prepare, exactly like libdxfrw) so the
++# src_test phase stays offline; upstream fallback fetches v3.8.1 from the
++# SourceCraft mirror (git.sourcecraft.dev, #68) when OE_BUNDLED_CATCH2=OFF.
+ set(CATCH_BUILD_TESTING     OFF CACHE BOOL "" FORCE)
+ set(CATCH_BUILD_EXAMPLES    OFF CACHE BOOL "" FORCE)
+ set(CATCH_BUILD_EXTRA_TESTS OFF CACHE BOOL "" FORCE)
+@@ -22,15 +22,22 @@
+ set(CATCH_INSTALL_EXTRAS    OFF CACHE BOOL "" FORCE)
+ set(BUILD_TESTING           OFF) # обычная переменная: не включать CTest у Catch2
+ 
+-set(CATCH2_COMMIT "2b60af89e23d28eefc081bc930831ee9d45ea58b") # = v3.8.1
+-set(CATCH2_REPO   "https://git.sourcecraft.dev/alexkorukin/catch2.git")
+-
+-FetchContent_Declare(
+-    Catch2
+-    GIT_REPOSITORY ${CATCH2_REPO}
+-    GIT_TAG ${CATCH2_COMMIT}
+-)
+-FetchContent_MakeAvailable(Catch2)
++if(OE_BUNDLED_CATCH2)
++    message(STATUS "Catch2: bundled (third_party/catch2, v3.8.1)")
++    add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../third_party/catch2"
++                     "${CMAKE_BINARY_DIR}/third_party_catch2" EXCLUDE_FROM_ALL)
++else()
++    set(CATCH2_COMMIT "2b60af89e23d28eefc081bc930831ee9d45ea58b") # = v3.8.1
++    set(CATCH2_REPO   "https://git.sourcecraft.dev/alexkorukin/catch2.git")
++    message(STATUS "Catch2: FetchContent v3.8.1 (git.sourcecraft mirror)")
++    include(FetchContent)
++    FetchContent_Declare(
++        Catch2
++        GIT_REPOSITORY ${CATCH2_REPO}
++        GIT_TAG ${CATCH2_COMMIT}
++    )
++    FetchContent_MakeAvailable(Catch2)
++endif()
+ 
+ # Правило перегенерации эталонов (docs/19, «Golden-тесты»): при сборке с
+ # OE_UPDATE_GOLDEN=ON golden-тесты записывают фактический вывод вместо
