@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+<maintainer type="person">
+<email>ktrace@ya.ru</email>
+<name>Victor V. Kustov</name>
+</maintainer>
+<longdescription>
+OpenEngrave — cross-platform (Linux/Windows/macOS) vector graphics editor
+for preparing laser engraving and cutting jobs and streaming them to
+GRBL-family CNC engravers. Written in C++20 with Qt 6.8 (Qt Widgets) and
+CMake; geometry via the system sci-mathematics/clipper2:0/2, DXF import via
+the separate oe-dxf-convert utility (GPL-3.0-or-later, static bundled
+codelibs/libdxfrw bf80b746). Goal is functional parity with LightBurn on
+an open code base (desktop app: Apache-2.0).
+</longdescription>
+<upstream>
+<remote-id type="github">codelibs/libdxfrw</remote-id>
+<doc>https://sourcecraft.dev/alexkorukin/openengrave</doc>
+</upstream>
+</pkgmetadata>

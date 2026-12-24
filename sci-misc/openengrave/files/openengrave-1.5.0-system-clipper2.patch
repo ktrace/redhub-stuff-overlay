@@ -1,0 +1,74 @@
+--- a/cmake/clipper2.cmake	2026-12-24 22:24:54.779922813 +0300
++++ b/cmake/clipper2.cmake	2026-12-24 22:24:54.781925596 +0300
+@@ -11,6 +11,9 @@
+ #     генерируемого сервером архива.
+ # Оба пути объявляют одну и ту же цель Clipper2 (статическая, без USINGZ,
+ # без utils/examples/tests Clipper2).
++# Gentoo (sci-mathematics/clipper2:0/2): при -DOE_SYSTEM_CLIPPER2=ON вместо
++# бандла используется системная библиотека (find_path/find_library →
++# импортированная цель Clipper2), add_subdirectory/FetchContent не запускаются.
+ 
+ set(OE_CLIPPER2_TAG    "Clipper2_2.0.1")
+ # = коммит тега Clipper2_2.0.1 в зеркале (там же пин submodule в .gitmodules)
+@@ -27,24 +30,42 @@
+ 
+ set(OE_CLIPPER2_SUBMODULE "${CMAKE_CURRENT_LIST_DIR}/../third_party/clipper2")
+ 
+-if(EXISTS "${OE_CLIPPER2_SUBMODULE}/CPP/CMakeLists.txt")
+-    message(STATUS "Clipper2: git-submodule (${OE_CLIPPER2_SUBMODULE}, тег ${OE_CLIPPER2_TAG})")
+-    # Корневой CMakeLists Clipper2 — в CPP/; цель библиотеки называется Clipper2
+-    # (алиас Clipper2::Clipper2 появляется только в install-экспорте).
+-    add_subdirectory("${OE_CLIPPER2_SUBMODULE}/CPP" "${CMAKE_BINARY_DIR}/clipper2"
+-        EXCLUDE_FROM_ALL)
++if(OE_SYSTEM_CLIPPER2)
++    message(STATUS "Clipper2: system (sci-mathematics/clipper2:0/2)")
++    find_path(OE_CLIPPER2_INCLUDE_DIR clipper2/clipper.h
++        PATH_SUFFIXES include)
++    find_library(OE_CLIPPER2_LIBRARY NAMES Clipper2 libClipper2
++        PATH_SUFFIXES lib64 lib)
++    if(NOT OE_CLIPPER2_INCLUDE_DIR OR NOT OE_CLIPPER2_LIBRARY)
++        message(FATAL_ERROR
++            "Clipper2: OE_SYSTEM_CLIPPER2=ON but sci-mathematics/clipper2:0/2 not found "
++            "(need header clipper2/clipper.h and libClipper2.so)")
++    endif()
++    add_library(Clipper2 SHARED IMPORTED)
++    set_target_properties(Clipper2 PROPERTIES
++        IMPORTED_LOCATION "${OE_CLIPPER2_LIBRARY}"
++        INTERFACE_INCLUDE_DIRECTORIES "${OE_CLIPPER2_INCLUDE_DIR}"
++        INTERFACE_LINK_LIBRARIES "-lm")
+ else()
+-    message(STATUS
+-        "Clipper2: FetchContent ${OE_CLIPPER2_TAG} "
+-        "(submodule third_party/clipper2 не инициализирован)")
+-    include(FetchContent)
+-    # GIT_REPOSITORY вместо URL-архива: зеркало SourceCraft (#63). SOURCE_SUBDIR
+-    # CPP: у Clipper2 корневой CMakeLists.txt лежит в CPP/ (в корне его нет,
+-    # без SOURCE_SUBDIR цель не создастся).
+-    FetchContent_Declare(clipper2
+-        GIT_REPOSITORY ${OE_CLIPPER2_REPO}
+-        GIT_TAG ${OE_CLIPPER2_COMMIT}
+-        SOURCE_SUBDIR CPP
+-    )
+-    FetchContent_MakeAvailable(clipper2)
++    if(EXISTS "${OE_CLIPPER2_SUBMODULE}/CPP/CMakeLists.txt")
++        message(STATUS "Clipper2: git-submodule (${OE_CLIPPER2_SUBMODULE}, тег ${OE_CLIPPER2_TAG})")
++        # Корневой CMakeLists Clipper2 — в CPP/; цель библиотеки называется Clipper2
++        # (алиас Clipper2::Clipper2 появляется только в install-экспорте).
++        add_subdirectory("${OE_CLIPPER2_SUBMODULE}/CPP" "${CMAKE_BINARY_DIR}/clipper2"
++            EXCLUDE_FROM_ALL)
++    else()
++        message(STATUS
++            "Clipper2: FetchContent ${OE_CLIPPER2_TAG} "
++            "(submodule third_party/clipper2 не инициализирован)")
++        include(FetchContent)
++        # GIT_REPOSITORY вместо URL-архива: зеркало SourceCraft (#63). SOURCE_SUBDIR
++        # CPP: у Clipper2 корневой CMakeLists.txt лежит в CPP/ (в корне его нет,
++        # без SOURCE_SUBDIR цель не создастся).
++        FetchContent_Declare(clipper2
++            GIT_REPOSITORY ${OE_CLIPPER2_REPO}
++            GIT_TAG ${OE_CLIPPER2_COMMIT}
++            SOURCE_SUBDIR CPP
++        )
++        FetchContent_MakeAvailable(clipper2)
++    endif()
+ endif()
