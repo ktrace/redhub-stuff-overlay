@@ -44,6 +44,7 @@ sci-mathematics/clipper2:0/2
 
 PATCHES=(
 "${FILESDIR}"/openengrave-1.5.0-system-clipper2.patch
+"${FILESDIR}"/openengrave-1.5.0-libdxfrw-codelibs-api.patch
 )
 
 DOCS=( README.md PLAN.md LICENSE THIRD-PARTY-NOTICES.md CONTRIBUTING.md )
