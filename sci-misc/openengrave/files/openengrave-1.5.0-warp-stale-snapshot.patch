@@ -1,0 +1,82 @@
+diff --git a/libs/ui/include/oe/ui/warp_ops.hpp b/libs/ui/include/oe/ui/warp_ops.hpp
+index b36b01b..74b8132 100644
+--- a/libs/ui/include/oe/ui/warp_ops.hpp
++++ b/libs/ui/include/oe/ui/warp_ops.hpp
+@@ -3,6 +3,8 @@
+ #include <QPainterPath>
+ #include <QPointF>
+ #include <QRectF>
++#include <QString>
++#include <QUuid>
+ 
+ #include <oe/core/model/document_store.hpp>
+ #include <oe/core/model/undo_commands.hpp> // ShapeRef
+@@ -152,6 +154,15 @@ struct WarpCandidate {
+   const oe::core::Shape *parametric = nullptr;
+   QPainterPath worldPath;
+   bool wasParametric = false;
++  // Стабильный идентификатор шейпа СНАПШОТА (Shape::id(), QUuid; новый на
++  // каждый клон/новый шейп) вместо сравнения указателей: removeShape+addShape
++  // часто отдаёт тот же адрес (re-use), и pointer-identity ложно «совпадал»,
++  // из-за чего stale-снапшот не отлавливался и applyWarp мутировал документ
++  // вместо отказа (oe_ui_warp_ops_tests, issue warp stale snapshot).
++  // originalName — имя исходника, чтобы не разыменовывать потенциально
++  // висящий candidate.shape/parametric после перепроверки в applyWarp.
++  QUuid shapeId = {};
++  QString originalName;
+   // Уплощение worldPath (заполняет preflattenCandidates; subdivision —
+   // раз на сеанс, drag мапит вершины без повторного уплощения).
+   QVector<QVector<QPointF>> flattened;
+diff --git a/libs/ui/src/warp_ops.cpp b/libs/ui/src/warp_ops.cpp
+index e369ff5..65edc5b 100644
+--- a/libs/ui/src/warp_ops.cpp
++++ b/libs/ui/src/warp_ops.cpp
+@@ -295,6 +295,8 @@ std::vector<WarpCandidate> warpCandidates(const DocumentStore &store,
+       candidate.worldPath = pathShape->transform().map(pathShape->path());
+       candidate.wasParametric = pathShape->wasParametric();
+       candidate.shape = pathShape;
++      candidate.shapeId = pathShape->id();
++      candidate.originalName = pathShape->name();
+     } else if (dynamic_cast<const oe::core::GroupShape *>(shape) != nullptr ||
+                dynamic_cast<const oe::core::TextShape *>(shape) != nullptr ||
+                dynamic_cast<const oe::core::ImageShape *>(shape) != nullptr) {
+@@ -305,6 +307,8 @@ std::vector<WarpCandidate> warpCandidates(const DocumentStore &store,
+       candidate.worldPath = shape->transform().map(shape->toPath());
+       candidate.wasParametric = true;
+       candidate.parametric = shape;
++      candidate.shapeId = shape->id();
++      candidate.originalName = shape->name();
+     }
+     if (candidate.worldPath.isEmpty())
+       continue; // пустая геометрия — деформировать нечего
+@@ -332,6 +336,8 @@ std::vector<WarpCandidate> distortCandidates(const DocumentStore &store,
+       continue; // гейт: только текст (векторные — сеанс Warp/Deform)
+     WarpCandidate candidate;
+     candidate.ref = ref;
++    candidate.shapeId = text->id();
++    candidate.originalName = text->name();
+     // Мировые контуры текста на момент снапшота (toPath свежий — text-on-path
+     // и bend учтены); candidate.parametric — универсальный указатель для
+     // перепроверки applyWarp; wasParametric=false — текст не параметрика.
+@@ -373,9 +379,7 @@ bool applyWarp(DocumentUndoStack &undo, DocumentStore &store,
+     const Shape *shape = layer != nullptr && candidate.ref.shapeIndex < layer->shapeCount()
+                              ? layer->shapeAt(candidate.ref.shapeIndex)
+                              : nullptr;
+-    const Shape *expected = candidate.shape != nullptr ? static_cast<const Shape *>(candidate.shape)
+-                                                       : candidate.parametric;
+-    if (shape == nullptr || shape != expected)
++    if (shape == nullptr || shape->id() != candidate.shapeId)
+       return false;
+   }
+ 
+@@ -411,9 +415,7 @@ bool applyWarp(DocumentUndoStack &undo, DocumentStore &store,
+     result->setResultIsPolygon(!pathHasCurveElements(resultPaths[i]));
+     if (candidate.wasParametric)
+       result->setWasParametric(true); // метка заморозки (node editor, issue 316)
+-    const Shape *original = candidate.shape != nullptr ? static_cast<const Shape *>(candidate.shape)
+-                                                       : candidate.parametric;
+-    result->setName(original->name());
++    result->setName(candidate.originalName);
+     warped.push_back(std::move(result));
+   }
+ 

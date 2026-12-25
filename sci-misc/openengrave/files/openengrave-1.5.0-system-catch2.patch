@@ -1,24 +1,28 @@
 --- a/tests/CMakeLists.txt
 +++ b/tests/CMakeLists.txt
-@@ -9,12 +9,12 @@
+@@ -9,12 +9,17 @@
  # OE_UPDATE_GOLDEN — опция + цель oe_update_golden; сами эталоны появятся
  # вместе с CAM в Ф1.
  
 -include(FetchContent)
-+option(OE_BUNDLED_CATCH2 "Use the bundled Catch2 source tree (third_party/catch2) instead of FetchContent" OFF)
- 
+-
 -# Catch2 v3 через FetchContent (docs/19: BSL-1.0). Зеркало SourceCraft
 -# (#68: github недоступен части CI/локальных сборок), пин по SHA коммита
--# (контент-адресный; = тег v3.8.1). Самопроверка и документация Catch2
--# не собираются.
-+# Catch2 v3 (BSL-1.0). Gentoo: prefer the bundled snapshot (SRC_URI distfile
-+# poured into third_party/catch2 by src_prepare, exactly like libdxfrw) so the
-+# src_test phase stays offline; upstream fallback fetches v3.8.1 from the
-+# SourceCraft mirror (git.sourcecraft.dev, #68) when OE_BUNDLED_CATCH2=OFF.
++# Catch2 v3 (BSL-1.0). Gentoo (sci-misc/openengrave): prefer the SYSTEM
++# dev-cpp/catch2 (find_package) — src_test stays offline and no vendored
++# distfile is needed. Precedence: OE_SYSTEM_CATCH2=ON (find_package) >
++# OE_BUNDLED_CATCH2=ON (third_party/catch2 snapshot poured by src_prepare,
++# exactly like libdxfrw) > FetchContent sourcecraft mirror (git.sourcecraft.dev,
++# #68: github недоступен части CI/локальных сборок), пин по SHA коммита
+ # (контент-адресный; = тег v3.8.1). Самопроверка и документация Catch2
+ # не собираются.
++option(OE_BUNDLED_CATCH2 "Use the bundled Catch2 source tree (third_party/catch2) instead of FetchContent" OFF)
++option(OE_SYSTEM_CATCH2 "Use the system dev-cpp/catch2 (find_package) instead of bundled/FetchContent" OFF)
++
  set(CATCH_BUILD_TESTING     OFF CACHE BOOL "" FORCE)
  set(CATCH_BUILD_EXAMPLES    OFF CACHE BOOL "" FORCE)
  set(CATCH_BUILD_EXTRA_TESTS OFF CACHE BOOL "" FORCE)
-@@ -22,15 +22,22 @@
+@@ -22,15 +27,25 @@
  set(CATCH_INSTALL_EXTRAS    OFF CACHE BOOL "" FORCE)
  set(BUILD_TESTING           OFF) # обычная переменная: не включать CTest у Catch2
  
@@ -31,7 +35,10 @@
 -    GIT_TAG ${CATCH2_COMMIT}
 -)
 -FetchContent_MakeAvailable(Catch2)
-+if(OE_BUNDLED_CATCH2)
++if(OE_SYSTEM_CATCH2)
++    message(STATUS "Catch2: system (find_package(dev-cpp/catch2))")
++    find_package(Catch2 3 REQUIRED)
++elseif(OE_BUNDLED_CATCH2)
 +    message(STATUS "Catch2: bundled (third_party/catch2, v3.8.1)")
 +    add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../third_party/catch2"
 +                     "${CMAKE_BINARY_DIR}/third_party_catch2" EXCLUDE_FROM_ALL)
