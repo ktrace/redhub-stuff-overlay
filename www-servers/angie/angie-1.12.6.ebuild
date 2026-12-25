@@ -38,8 +38,8 @@ BDEPEND="
 	)"
 
 PATCHES=(
-	"${FILESDIR}"/${P}-shorten-temp-path.patch
-	"${FILESDIR}"/${P}-tests-upstream-service-race.patch
+	"${FILESDIR}"/${PN}-1.12-shorten-temp-path.patch
+	"${FILESDIR}"/${PN}-1.12-tests-upstream-service-race.patch
 	"${FILESDIR}"/${PN}-fix-perl-install-path.patch
 	"${FILESDIR}"/${PN}-fix-auto-install-paths.patch
 )
