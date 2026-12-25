@@ -50,10 +50,10 @@ RDEPEND="
 DOCS=( CHANGELOG README.md )
 
 PATCHES=(
-	"${FILESDIR}"/rrs-1.9.3-modbus-qt6-client.patch
+	"${FILESDIR}"/rrs-modbus-qt6-client.patch
 	"${FILESDIR}"/rrs-1.9.3-vsg116-build-fix.patch
-	"${FILESDIR}"/rrs-1.9.3-ktx-4.4-api.patch
-	"${FILESDIR}"/rrs-1.9.3-cmake-install.patch
+	"${FILESDIR}"/rrs-ktx-4.4-api.patch
+	"${FILESDIR}"/rrs-cmake-install.patch
 )
 
 src_prepare() {
